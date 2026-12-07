@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+services/api/node_modules/
+
+# Build & caches
+.next/
+dist/
+services/api/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+coverage/
+
+# Environment & secrets
+.env
+.env.local
+.env*.local
+
+# Netlify local state (required by netlify-deploy guidelines)
+.netlify/
+.netlify
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,96 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: routesphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_only_replace}
+      POSTGRES_DB: routesphere
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U routesphere -d routesphere"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  tracking:
+    build:
+      context: ./services/tracking
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build:
+      context: ./services/api
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgresql://routesphere:${POSTGRES_PASSWORD:-dev_only_replace}@postgres:5432/routesphere
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-dev_only_jwt_secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    build:
+      context: ./services/api
+    command: ["node", "-e", "console.log('RouteSphere async queue worker ready'); setInterval(()=>{}, 60000)"]
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+    environment:
+      NODE_ENV: production
+      EXPRESS_API_URL: http://api:4000
+      FASTAPI_TRACKING_URL: http://tracking:8000
+      DATABASE_URL: postgresql://routesphere:${POSTGRES_PASSWORD:-dev_only_replace}@postgres:5432/routesphere
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+      tracking:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pgdata:
+  redisdata:

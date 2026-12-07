@@ -1,0 +1,44 @@
+name: RouteSphere CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, "feat/*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  web-and-api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - run: npm --prefix services/api ci
+      - run: npm --prefix services/api run test
+
+  python-tracking-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r services/tracking/requirements.txt
+      - working-directory: services/tracking
+        run: pytest -v tests
+
+  security-and-compose-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Docker Compose syntax
+        run: docker compose config -q
+      - name: Check for accidental committed secrets
+        run: |
+          ! grep -rnE "AKIA[0-9A-Z]{16}|-----BEGIN (RSA|EC) PRIVATE KEY-----" src services db
