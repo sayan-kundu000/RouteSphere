@@ -1,0 +1,101 @@
+openapi: 3.1.0
+info:
+  title: RouteSphere Logistics & Fleet Tracking API
+  version: 1.0.0
+  description: Complete REST API contract for shipment lifecycle, GPS tracking, route optimization, dispatch, POD, maintenance, and webhook notifications.
+servers:
+  - url: http://localhost:3000/api
+    description: Local Next.js API
+  - url: http://localhost:4000/api/v1
+    description: Standalone Express Core API
+  - url: http://localhost:8000
+    description: FastAPI Tracking & Optimization Service
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: Service healthy
+  /auth/login:
+    post:
+      summary: Issue JWT + refresh token
+      responses:
+        "200":
+          description: Authenticated token pair
+  /shipments:
+    get:
+      summary: List paginated RBAC-scoped shipments
+      responses:
+        "200":
+          description: Paginated shipments list
+    post:
+      summary: Create shipment order (Idempotency-Key supported)
+      responses:
+        "201":
+          description: Shipment created
+  /shipments/{id}/dispatch:
+    post:
+      summary: Assign driver & vehicle with concurrency and maintenance checks
+      responses:
+        "200":
+          description: Dispatched
+        "409":
+          description: Conflict or grounded vehicle
+  /shipments/{id}/status:
+    patch:
+      summary: Transition shipment state
+      responses:
+        "200":
+          description: Transitioned
+        "422":
+          description: Invalid transition
+  /shipments/{id}/pod:
+    post:
+      summary: Record proof of delivery
+      responses:
+        "200":
+          description: POD stored
+  /routes/optimize:
+    post:
+      summary: Optimize multi-stop route with capacity and delivery windows
+      responses:
+        "200":
+          description: Optimized sequence
+  /tracking/events:
+    post:
+      summary: Ingest GPS update (out-of-order & duplicate safe)
+      responses:
+        "200":
+          description: Processed
+        "422":
+          description: Anomaly quarantined
+  /tracking/eta/{shipmentId}:
+    get:
+      summary: Compute live ETA and remaining distance
+      responses:
+        "200":
+          description: ETA summary
+  /labels:
+    post:
+      summary: Generate sandbox ZPL/JSON shipping label
+      responses:
+        "200":
+          description: Label generated
+  /notifications:
+    get:
+      summary: List notification queue & dead-letter items
+      responses:
+        "200":
+          description: Notification queue
+    post:
+      summary: Send notification or replay DLQ
+      responses:
+        "201":
+          description: Dispatched
+  /track/{code}:
+    get:
+      summary: Public customer tracking summary (privacy redacted)
+      responses:
+        "200":
+          description: Sanitized tracking state

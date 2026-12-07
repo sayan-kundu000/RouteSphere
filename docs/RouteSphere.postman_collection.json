@@ -1,0 +1,85 @@
+{
+  "info": {
+    "name": "RouteSphere Logistics Platform API",
+    "_postman_id": "a7896b2d-route-sphere-collection",
+    "description": "Assessment 13 Postman collection covering Auth, Shipments, Dispatch, GPS Telemetry, Route Optimization, POD, Maintenance, Labels, and Customer Tracking.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+    },
+    {
+      "name": "Login as Dispatcher",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"role\":\"dispatcher\"}" },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "List Shipments",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-demo-role", "value": "dispatcher" }],
+        "url": "{{baseUrl}}/shipments?page=1&limit=10"
+      }
+    },
+    {
+      "name": "Create Shipment (Idempotent)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-demo-role", "value": "dispatcher" },
+          { "key": "Idempotency-Key", "value": "postman-create-1" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"customerName\":\"Summit Fresh\",\"customerEmail\":\"ops@summit.com\",\"originHubId\":\"hub-ny\",\"destinationAddress\":\"400 Canal St, NY\",\"destinationLat\":40.72,\"destinationLng\":-74.01,\"weightKg\":500,\"volumeM3\":3.5,\"priority\":\"EXPRESS\"}"
+        },
+        "url": "{{baseUrl}}/shipments"
+      }
+    },
+    {
+      "name": "Optimize Multi-Stop Route",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-demo-role", "value": "dispatcher" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"originLat\":40.7128,\"originLng\":-74.006,\"vehicleCapacityKg\":2500,\"startHour\":8,\"stops\":[{\"id\":\"s1\",\"label\":\"Brooklyn\",\"lat\":40.702,\"lng\":-73.971,\"demandKg\":500,\"windowStartHour\":8,\"windowEndHour\":12},{\"id\":\"s2\",\"label\":\"Princeton\",\"lat\":40.357,\"lng\":-74.667,\"demandKg\":600,\"windowStartHour\":9,\"windowEndHour\":14}]}"
+        },
+        "url": "{{baseUrl}}/routes/optimize"
+      }
+    },
+    {
+      "name": "Ingest GPS Telemetry",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-demo-role", "value": "driver" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"shipmentId\":\"shp-9001\",\"lat\":40.25,\"lng\":-74.78,\"speedKmh\":58,\"eventTimestamp\":\"2026-12-07T10:30:00Z\"}"
+        },
+        "url": "{{baseUrl}}/tracking/events"
+      }
+    },
+    {
+      "name": "Customer Public Tracking",
+      "request": { "method": "GET", "url": "{{baseUrl}}/track/RS-2026-9001" }
+    }
+  ]
+}
